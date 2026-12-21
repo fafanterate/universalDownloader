@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Universal Downloader</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#10131a;color:#f5f7fb;font:16px system-ui;min-height:100vh;display:grid;place-items:center;padding:20px}
+main{width:min(100%,480px);background:#1a202b;border:1px solid #303948;border-radius:22px;padding:24px;box-shadow:0 18px 50px #0006}
+h1{font-size:23px;margin:0 0 6px}p{color:#aab4c3;margin:0 0 22px;font-size:14px}
+label{display:block;font-size:13px;color:#c5ceda;margin:15px 0 7px}
+select,input{width:100%;padding:14px;border:1px solid #394556;border-radius:12px;background:#111722;color:white;font-size:15px;outline:none}
+button{width:100%;padding:15px;border:0;border-radius:12px;background:#4f8cff;color:white;font-weight:700;font-size:15px;margin-top:16px}
+#status{margin:16px 0 0;color:#ffd166;font-size:14px;overflow-wrap:anywhere}
+.result a{display:block;padding:13px;margin-top:10px;border:1px solid #394556;border-radius:11px;color:#8db7ff;text-decoration:none}
+small{display:block;color:#8290a2;text-align:center;margin-top:20px}
+</style></head>
+<body><main>
+<h1>Universal Downloader</h1><p>Tempel tautan media, lalu unduh.</p>
+<label for="platform">Pilih platform</label>
+<select id="platform">
+<option value="threads">Threads</option><option value="meta">Instagram / Facebook</option>
+<option value="tiktok">TikTok</option><option value="youtube">YouTube</option>
+<option value="twitter">Twitter / X</option><option value="reddit">Reddit</option>
+<option value="pinterest">Pinterest</option><option value="terabox">Terabox</option>
+<option value="spotify">Spotify</option><option value="bluesky">Bluesky</option>
+<option value="capcut">CapCut</option><option value="dailymotion">Dailymotion</option>
+<option value="douyin">Douyin</option><option value="snapchat">Snapchat</option>
+<option value="soundcloud">SoundCloud</option><option value="tumblr">Tumblr</option>
+</select>
+<label for="url">Tautan video atau foto</label>
+<input id="url" type="url" placeholder="https://..." autocomplete="url">
+<button id="go">CARI MEDIA</button>
+<div id="status"></div><div class="result" id="result"></div>
+<small>Berjalan lokal melalui Termux</small>
+</main>
+<script>
+const $=id=>document.getElementById(id), btn=$('go');
+function collect(v,out=[]){
+ if(!v)return out;
+ if(Array.isArray(v)){v.forEach(x=>collect(x,out));return out}
+ if(typeof v==='object'){for(const [k,x] of Object.entries(v)){if(typeof x==='string'&&/^https?:\\/\\//i.test(x)&&(/url|download|src|video|photo/i.test(k)))out.push(x);else collect(x,out)}}
+ return [...new Set(out)];
+}
+btn.onclick=async()=>{
+ const url=$('url').value.trim(), platform=$('platform').value;
+ $('result').innerHTML='';
+ if(!/^https?:\\/\\//i.test(url)){ $('status').textContent='Masukkan tautan yang valid.';return; }
+ btn.disabled=true;btn.textContent='MEMPROSES...';$('status').textContent='Sedang mencari media...';
+ try{
+  const res=await fetch('/api/'+platform+'/download?url='+encodeURIComponent(url));
+  const data=await res.json();
+  if(!res.ok||data.success===false)throw new Error(data.error||'Media tidak ditemukan.');
+  const links=collect(data);
+  if(!links.length)throw new Error('Tidak ada tautan unduhan pada hasil.');
+  $('status').textContent=links.length+' file ditemukan.';
+  links.forEach((link,i)=>{const a=document.createElement('a');a.href=link;a.target='_blank';a.rel='noopener';a.download='';a.textContent='Unduh file '+(i+1);$('result').appendChild(a)});
+ }catch(e){$('status').textContent='Gagal: '+e.message}
+ finally{btn.disabled=false;btn.textContent='CARI MEDIA'}
+};
+</script></body></html>
